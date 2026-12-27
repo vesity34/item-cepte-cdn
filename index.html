@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>İtem Cepte CDN</title>
+  <style>
+   body{font-family:monospace;margin:16px}p{margin:6px 0;display:flex;align-items:center;gap:8px}img{height:24px}
+  </style>
+</head>
+<body>
+  <h3 id="path">🏠</h3>
+  <div id="list">Yükleniyor...</div>
+  <script>
+    async function load(p = "") {
+      const parts = p ? p.split("/") : [];
+      document.getElementById("path").innerHTML =
+        `<a href="#" onclick="load('');return false">🏠</a>` +
+        parts.map((x, i) => ` / <a href="#" onclick="load('${parts.slice(0, i + 1).join("/")}');return false">${x}</a>`).join("");
+      const res = await fetch(`https://api.github.com/repos/vesity34/item-cepte-cdn/contents/${p}?ref=main`);
+      const items = (await res.json())
+        .filter(i => !["index.html", "readme.md", ".assetsignore"].includes(i.name.toLowerCase()))
+        .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === "dir" ? -1 : 1));
+      document.getElementById("list").innerHTML = items.map(i => {
+        if (i.type === "dir") {
+          return `<p>📁 <a href="#" onclick="load('${i.path}');return false">${i.name}/</a></p>`;
+        }
+        const url = `https://item-cepte-cdn.itemcepte34.workers.dev/${i.path}`;
+        const img = /\.(png|jpe?g|gif|svg|webp|ico)$/i.test(i.name) ? `<img src="${url}">` : "📄";
+        return `<p>${img} <a href="${url}" target="_blank">${i.name}</a> <button onclick="navigator.clipboard.writeText('${url}')">Kopyala</button></p>`;
+      }).join("") || "Boş.";
+    }
+    load();
+  </script>
+</body>
+</html>
